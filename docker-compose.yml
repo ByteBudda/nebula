@@ -5,7 +5,7 @@ services:
     container_name: nebula
     restart: unless-stopped
     ports:
-      - "9000:9000"
+      - "9007:9007"
     volumes:
       - nebula_data:/app
     environment:
