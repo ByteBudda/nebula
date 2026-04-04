@@ -33,11 +33,6 @@ Nebula is a self-hosted web application that combines file management, note-taki
 - Drag & drop cards
 - Create, edit, delete tasks
 
-### 🌐 Proxy
-- Browse blocked sites
-- Configurable proxy settings
-- Support for HTTP/SOCKS proxies
-
 ### 📊 Dashboard
 - Overview widgets
 - Quick actions
