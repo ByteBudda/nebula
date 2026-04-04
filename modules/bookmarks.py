@@ -12,6 +12,7 @@ class BMCreate(BaseModel):
     description: str = ""
     tags: str = ""
     starred: bool = False
+    icon: str = ""
 
 
 class BMUpdate(BaseModel):
@@ -20,6 +21,7 @@ class BMUpdate(BaseModel):
     description: str | None = None
     tags: str | None = None
     starred: bool | None = None
+    icon: str | None = None
 
 
 @router.get("")
@@ -53,10 +55,10 @@ async def list_bookmarks(q: str = "", tag: str = "", starred: bool = False, page
 async def create_bookmark(b: BMCreate):
     db = await get_db()
     now = time.time()
-    favicon = f"https://www.google.com/s2/favicons?domain={b.url}&sz=32"
+    favicon = f"https://www.google.com/s2/favicons?domain={b.url}&sz=32" if b.url.startswith('http') else ""
     cur = await db.execute(
-        "INSERT INTO bookmarks (url, title, description, tags, favicon, starred, created_at) VALUES (?,?,?,?,?,?,?)",
-        (b.url, b.title or b.url, b.description, b.tags, favicon, int(b.starred), now)
+        "INSERT INTO bookmarks (url, title, description, tags, favicon, starred, icon, created_at) VALUES (?,?,?,?,?,?,?,?)",
+        (b.url, b.title or b.url, b.description, b.tags, favicon, int(b.starred), b.icon, now)
     )
     await db.commit()
     rows = await db.execute_fetchall("SELECT * FROM bookmarks WHERE id = ?", (cur.lastrowid,))
@@ -75,6 +77,7 @@ async def update_bookmark(bid: int, b: BMUpdate):
     if b.description is not None: updates["description"] = b.description
     if b.tags is not None: updates["tags"] = b.tags
     if b.starred is not None: updates["starred"] = int(b.starred)
+    if b.icon is not None: updates["icon"] = b.icon
     if updates:
         set_clause = ", ".join(f"{k} = ?" for k in updates)
         await db.execute(f"UPDATE bookmarks SET {set_clause} WHERE id = ?", (*updates.values(), bid))

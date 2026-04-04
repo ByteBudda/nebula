@@ -76,6 +76,7 @@ async def init_db():
             tags TEXT DEFAULT '',
             favicon TEXT DEFAULT '',
             starred INTEGER DEFAULT 0,
+            icon TEXT DEFAULT '',
             created_at REAL NOT NULL
         )
     """)
@@ -90,10 +91,45 @@ async def init_db():
             position INTEGER DEFAULT 0,
             color TEXT DEFAULT '',
             due_date TEXT DEFAULT '',
+            priority INTEGER DEFAULT 0,
             created_at REAL NOT NULL,
             updated_at REAL NOT NULL
         )
     """)
+
+    # File shares
+    await db.execute("""
+        CREATE TABLE IF NOT EXISTS shares (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            file_id INTEGER NOT NULL,
+            token TEXT NOT NULL UNIQUE,
+            password TEXT DEFAULT '',
+            expires_at REAL,
+            created_at REAL NOT NULL
+        )
+    """)
+
+    # Speed Dial
+    await db.execute("""
+        CREATE TABLE IF NOT EXISTS speeddial (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            url TEXT NOT NULL,
+            title TEXT DEFAULT '',
+            favicon TEXT DEFAULT '',
+            position INTEGER DEFAULT 0,
+            created_at REAL NOT NULL
+        )
+    """)
+
+    # Migrations for existing databases
+    try:
+        await db.execute("ALTER TABLE bookmarks ADD COLUMN icon TEXT DEFAULT ''")
+    except:
+        pass
+    try:
+        await db.execute("ALTER TABLE tasks ADD COLUMN priority INTEGER DEFAULT 0")
+    except:
+        pass
 
     await db.commit()
 

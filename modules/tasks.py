@@ -14,6 +14,7 @@ class TaskCreate(BaseModel):
     column: str = "todo"
     color: str = ""
     due_date: str = ""
+    priority: int = 0
 
 
 class TaskUpdate(BaseModel):
@@ -23,12 +24,13 @@ class TaskUpdate(BaseModel):
     position: int | None = None
     color: str | None = None
     due_date: str | None = None
+    priority: int | None = None
 
 
 @router.get("")
 async def list_tasks():
     db = await get_db()
-    rows = await db.execute_fetchall("SELECT * FROM tasks ORDER BY position ASC, created_at ASC")
+    rows = await db.execute_fetchall("SELECT * FROM tasks ORDER BY priority DESC, position ASC, created_at ASC")
     tasks = [dict(r) for r in rows]
     board = {col: [] for col in COLUMNS}
     for t in tasks:
@@ -42,15 +44,14 @@ async def create_task(t: TaskCreate):
     db = await get_db()
     now = time.time()
     col = t.column if t.column in COLUMNS else "todo"
-    # Get next position
     rows = await db.execute_fetchall(
         "SELECT MAX(position) as max_pos FROM tasks WHERE column = ?", (col,)
     )
     pos = (dict(rows[0])["max_pos"] or 0) + 1
 
     cur = await db.execute(
-        "INSERT INTO tasks (title, description, column, position, color, due_date, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
-        (t.title, t.description, col, pos, t.color, t.due_date, now, now)
+        "INSERT INTO tasks (title, description, column, position, color, due_date, priority, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?)",
+        (t.title, t.description, col, pos, t.color, t.due_date, t.priority, now, now)
     )
     await db.commit()
     rows = await db.execute_fetchall("SELECT * FROM tasks WHERE id = ?", (cur.lastrowid,))
@@ -71,6 +72,7 @@ async def update_task(task_id: int, t: TaskUpdate):
     if t.position is not None: updates["position"] = t.position
     if t.color is not None: updates["color"] = t.color
     if t.due_date is not None: updates["due_date"] = t.due_date
+    if t.priority is not None: updates["priority"] = t.priority
     updates["updated_at"] = time.time()
 
     if updates:

@@ -1,14 +1,18 @@
 import os
 import time
+import secrets
 import mimetypes
 from pathlib import Path
+from datetime import datetime, timedelta
 
-from fastapi import APIRouter, UploadFile, File, HTTPException, Query
-from fastapi.responses import FileResponse, StreamingResponse
+from fastapi import APIRouter, UploadFile, File, HTTPException, Query, Body
+from fastapi.responses import FileResponse, StreamingResponse, RedirectResponse
 from database import get_db
 from config import UPLOADS_DIR
 
 router = APIRouter(prefix="/api/files", tags=["files"])
+
+SHARE_TOKENS = {}
 
 
 @router.get("")
@@ -44,6 +48,38 @@ async def search_files(q: str):
         (f"%{q}%",)
     )
     return {"files": [dict(r) for r in rows]}
+
+
+@router.get("/shares")
+async def list_shares():
+    db = await get_db()
+    rows = await db.execute_fetchall(
+        "SELECT s.*, f.name, f.size, f.mime FROM shares s JOIN files f ON s.file_id = f.id ORDER BY s.created_at DESC"
+    )
+    return {"shares": [dict(r) for r in rows]}
+
+
+@router.post("/share")
+async def create_share(data: dict = Body(...)):
+    file_id = data.get("file_id")
+    expires_hours = data.get("expires_hours", 24)
+    password = data.get("password", "")
+    db = await get_db()
+    rows = await db.execute_fetchall("SELECT * FROM files WHERE id = ? AND is_folder = 0", (file_id,))
+    if not rows:
+        raise HTTPException(404, "File not found")
+    
+    token = secrets.token_urlsafe(16)
+    now = time.time()
+    expires_at = now + (expires_hours * 3600)
+    
+    await db.execute(
+        "INSERT INTO shares (file_id, token, password, expires_at, created_at) VALUES (?,?,?,?,?)",
+        (file_id, token, password, expires_at, now)
+    )
+    await db.commit()
+    
+    return {"token": token, "expires_at": expires_at, "url": f"/file/{token}"}
 
 
 @router.post("/upload")
@@ -129,3 +165,12 @@ async def delete_file(file_id: int):
     await db.execute("DELETE FROM files WHERE id = ?", (file_id,))
     await db.commit()
     return {"status": "deleted"}
+
+
+@router.get("/{file_id}")
+async def get_file(file_id: int):
+    db = await get_db()
+    rows = await db.execute_fetchall("SELECT * FROM files WHERE id = ?", (file_id,))
+    if not rows:
+        raise HTTPException(404)
+    return dict(rows[0])
