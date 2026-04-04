@@ -1,4 +1,5 @@
 import aiosqlite
+import os
 from pathlib import Path
 from config import DB_PATH
 
@@ -8,10 +9,16 @@ DB: aiosqlite.Connection | None = None
 async def get_db():
     global DB
     if DB is None:
-        DB = await aiosqlite.connect(str(DB_PATH))
-        DB.row_factory = aiosqlite.Row
-        await DB.execute("PRAGMA journal_mode=WAL")
-        await DB.execute("PRAGMA foreign_keys=ON")
+        try:
+            DB = await aiosqlite.connect(str(DB_PATH))
+            DB.row_factory = aiosqlite.Row
+            await DB.execute("PRAGMA journal_mode=WAL")
+            await DB.execute("PRAGMA foreign_keys=ON")
+        except Exception as e:
+            # Fallback to /tmp
+            fallback_path = f"/tmp/nebula_{os.getpid()}.db"
+            DB = await aiosqlite.connect(fallback_path)
+            DB.row_factory = aiosqlite.Row
     return DB
 
 

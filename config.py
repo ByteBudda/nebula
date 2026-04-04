@@ -11,6 +11,7 @@ UPLOADS_DIR = BASE_DIR / "uploads"
 CONFIG_PATH = BASE_DIR / "config.json"
 
 UPLOADS_DIR.mkdir(exist_ok=True)
+DB_PATH.parent.mkdir(exist_ok=True)
 
 
 class Config:
