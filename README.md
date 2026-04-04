@@ -8,7 +8,6 @@ Your personal cloud. Self-hosted, private, all-in-one.
 - 📝 **Notes** — Markdown editor with tags, search, folders
 - 🔖 **Bookmarks** — Save links with tags, import from browser
 - ✅ **Tasks** — Kanban board with drag-and-drop
-- 🎬 **Media** — Stream movies/shows (TMDB catalog + torrent search)
 - 🌐 **Proxy** — Browse through proxy for bypassing blocks
 - 📊 **Dashboard** — Overview widgets, quick actions
 - 🔐 **Auth** — Single sign-in for all modules
