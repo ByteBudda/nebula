@@ -7,5 +7,6 @@ services:
     ports:
       - "9000:9000"
     volumes:
-      - ./nebula.db:/app/nebula.db
-      - ./uploads:/app/uploads
+      - ./data:/app
+    environment:
+      - PYTHONUNBUFFERED=1
